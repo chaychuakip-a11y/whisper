@@ -1,0 +1,1 @@
+from .lmdb_pb2 import ASRProto
