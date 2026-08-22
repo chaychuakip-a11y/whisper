@@ -1,0 +1,2386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Whisper Architecture Lab</title>
+<style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
+</head>
+<body>
+<iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Whisper Architecture Lab" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27; &#x27;wasm-unsafe-eval&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src &#x27;unsafe-inline&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;&quot;&gt;
+&lt;title&gt;Whisper Architecture Lab&lt;/title&gt;
+&lt;style&gt;:root {
+  color-scheme: light dark;
+  background-color: var(
+    --background,
+    var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)))
+  ) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --color-background-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --card-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --popover: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255), rgb(45 45 45))
+  );
+  --popover-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --primary: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --primary-foreground: var(
+    --color-text-inverse,
+    light-dark(rgb(255 255 255), rgb(13 13 13))
+  );
+  --secondary: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+  );
+  --secondary-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: var(
+    --color-text-secondary,
+    light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
+  );
+  --accent: var(
+    --color-background-info,
+    light-dark(rgb(229 242 255), rgb(13 39 63))
+  );
+  --accent-foreground: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --destructive: var(
+    --color-text-warning,
+    light-dark(rgb(226 85 7), rgb(255 133 73))
+  );
+  --border: var(
+    --color-border-secondary,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+  --input: var(
+    --color-border-primary,
+    light-dark(
+      rgb(26 28 31 / 11.8%),
+      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+    )
+  );
+  --ring: var(
+    --color-ring-primary,
+    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+  );
+  --font-size-base: var(--font-text-md-size, 14px);
+  --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+  --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+  --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+  --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+  --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans: -apple-system, system-ui, &quot;Segoe UI&quot;, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;,
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 430;
+  --font-weight-medium: 500;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --radius: var(--border-radius-lg, 12.5px);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; viewBox=&#x27;0 0 17 17&#x27;%3E%3Cpath d=&#x27;M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z&#x27;/%3E%3C/svg%3E&quot;);
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+}
+
+:root[data-theme=&quot;light&quot;] {
+  color-scheme: light;
+}
+
+:root[data-theme=&quot;dark&quot;] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html &gt; body {
+  /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+  --color-background-primary: var(
+    --background,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --color-text-primary: var(
+    --foreground,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --color-border-secondary: var(
+    --border,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+
+  margin: 0;
+  padding: 5px;
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-normal);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium, 500);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+b,
+strong,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table-responsive &gt; .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead th {
+  padding-block: 8px;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 6px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align=&quot;right&quot;]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align=&quot;center&quot;]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: superellipse(1.5);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+#widget &gt; :not(.card, .progress) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: none;
+  font-size: var(--font-size-tooltip);
+  line-height: var(--line-height-tooltip);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress {
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.progress-bar {
+  height: 100%;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--viz-series-1);
+}
+
+.viz-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+small,
+.text-small,
+.viz-badge {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls &gt; .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls &gt; .form-label &gt; :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+.btn {
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn-primary {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: padding-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: padding-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--foreground);
+  background: var(--secondary);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type=&quot;file&quot;] {
+  padding: 0;
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control[type=&quot;file&quot;]::file-selector-button {
+  min-height: 26px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+}
+
+.form-control[type=&quot;file&quot;]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type=&quot;color&quot;] {
+  width: 40px;
+  height: 28px;
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: superellipse(1.5);
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 32px 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 10px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-check {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;] {
+  border-color: var(--input);
+  border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
+  background-color: var(--secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;checkbox&quot;]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: &quot;&quot;;
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+}
+
+.form-check-input[type=&quot;radio&quot;] {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.form-check-input[type=&quot;radio&quot;]:checked {
+  border: 2px solid var(--primary);
+  background:
+    radial-gradient(circle, var(--primary-foreground) 0 2.5px, transparent 3px),
+    var(--primary);
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+  box-shadow: var(--shadow-sm);
+  content: &quot;&quot;;
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--primary);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  border: 0;
+  accent-color: var(--primary);
+  background: linear-gradient(
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      color-mix(in srgb, var(--foreground) 7%, transparent)
+    )
+    center / 100% 2px no-repeat;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+  [aria-pressed=&quot;true&quot;],
+  [aria-selected=&quot;true&quot;],
+  .is-selected
+) {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.btn.viz-tile:is([aria-pressed=&quot;true&quot;], [aria-selected=&quot;true&quot;], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget &gt; svg {
+  width: 100%;
+}
+
+/* Model-authored chart rules can otherwise stretch icons after these styles load. */
+svg.lucide {
+  display: block;
+  width: 16px !important;
+  height: 16px !important;
+  flex: none;
+  margin: 0 !important;
+  stroke-width: 1.6;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html&gt;body{padding:0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;whisper-architecture-lab&quot;&gt;
+  &lt;style&gt;
+    #whisper-architecture-lab {
+      width: 100%;
+      color: var(--foreground);
+      container-type: inline-size;
+    }
+
+    #whisper-architecture-lab .lab-header,
+    #whisper-architecture-lab .lab-visual,
+    #whisper-architecture-lab .lab-workbench,
+    #whisper-architecture-lab .lab-detail,
+    #whisper-architecture-lab .lab-quiz,
+    #whisper-architecture-lab .lab-source,
+    #whisper-architecture-lab .lab-actions,
+    #whisper-architecture-lab .lab-prompt {
+      margin-block-end: 1rem;
+    }
+
+    #whisper-architecture-lab .lab-header-row,
+    #whisper-architecture-lab .lab-source-row,
+    #whisper-architecture-lab .lab-cross-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    #whisper-architecture-lab .lab-header-row h2,
+    #whisper-architecture-lab .lab-workbench h3,
+    #whisper-architecture-lab .lab-detail h3 {
+      margin: 0;
+    }
+
+    #whisper-architecture-lab .lab-jump {
+      margin-block: 0.75rem;
+    }
+
+    #whisper-architecture-lab .lab-visual {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    #whisper-architecture-lab .lab-lane {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    #whisper-architecture-lab .lab-lane-short {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    #whisper-architecture-lab .lab-arrow {
+      color: var(--muted-foreground);
+      text-align: center;
+    }
+
+    #whisper-architecture-lab .lab-cross-link {
+      justify-content: center;
+      color: var(--muted-foreground);
+    }
+
+    #whisper-architecture-lab .lab-fork {
+      border-top: 1px solid var(--border);
+      padding-top: 0.75rem;
+    }
+
+    #whisper-architecture-lab .lab-workbench,
+    #whisper-architecture-lab .lab-stage {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    #whisper-architecture-lab .lab-workbench[hidden] {
+      display: none;
+    }
+
+    #whisper-architecture-lab .lab-prompt[hidden] {
+      display: none;
+    }
+
+    #whisper-architecture-lab .lab-visual[hidden] {
+      display: none;
+    }
+
+    #whisper-architecture-lab .lab-track {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    #whisper-architecture-lab .lab-track-item {
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    #whisper-architecture-lab .lab-token-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+
+    #whisper-architecture-lab .lab-stage table code,
+    #whisper-architecture-lab .lab-stage .viz-stat-value {
+      overflow-wrap: anywhere;
+    }
+
+    #whisper-architecture-lab .lab-stage .progress {
+      margin-block-start: 0.25rem;
+    }
+
+    #whisper-architecture-lab .lab-contract {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 0.5rem 0.75rem;
+      margin: 0;
+    }
+
+    #whisper-architecture-lab .lab-contract dt {
+      font-weight: 500;
+    }
+
+    #whisper-architecture-lab .lab-contract dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    #whisper-architecture-lab fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+    }
+
+    #whisper-architecture-lab .lab-options {
+      display: grid;
+      gap: 0.5rem;
+      margin-block-start: 0.75rem;
+    }
+
+    #whisper-architecture-lab .lab-feedback {
+      min-height: 1.5em;
+      margin-block-end: 0;
+    }
+
+    #whisper-architecture-lab .lab-source pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin-block-end: 0;
+    }
+
+    #whisper-architecture-lab .lab-actions {
+      justify-content: space-between;
+    }
+
+    #whisper-architecture-lab .lab-progress .progress-bar {
+      transition: width 180ms ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #whisper-architecture-lab .lab-progress .progress-bar {
+        transition: none;
+      }
+    }
+
+    @container (max-width: 520px) {
+      #whisper-architecture-lab .lab-lane,
+      #whisper-architecture-lab .lab-lane-short {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #whisper-architecture-lab .lab-arrow {
+        transform: rotate(90deg);
+      }
+
+      #whisper-architecture-lab .lab-contract {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #whisper-architecture-lab .lab-token-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      #whisper-architecture-lab .lab-contract dd {
+        margin-block-end: 0.5rem;
+      }
+
+      #whisper-architecture-lab .lab-actions {
+        justify-content: flex-start;
+      }
+    }
+  &lt;/style&gt;
+
+  &lt;header class=&quot;lab-header&quot;&gt;
+    &lt;div class=&quot;lab-header-row&quot;&gt;
+      &lt;h2&gt;Whisper 源码架构学习器&lt;/h2&gt;
+      &lt;span id=&quot;whisper-step-count&quot; class=&quot;viz-badge&quot;&gt;第 1/11 节&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;div id=&quot;whisper-progress&quot; class=&quot;progress lab-progress&quot; role=&quot;progressbar&quot; aria-label=&quot;课程完成进度&quot; aria-valuemin=&quot;0&quot; aria-valuemax=&quot;100&quot; aria-valuenow=&quot;0&quot;&gt;
+      &lt;div class=&quot;progress-bar&quot; style=&quot;width: 0%&quot;&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;viz-controls lab-jump&quot;&gt;
+      &lt;label class=&quot;form-label&quot; for=&quot;whisper-step-select&quot;&gt;课程章节&lt;/label&gt;
+      &lt;select id=&quot;whisper-step-select&quot; class=&quot;form-select&quot; aria-label=&quot;跳转到课程章节&quot;&gt;&lt;/select&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
+
+  &lt;main&gt;
+    &lt;section class=&quot;lab-visual&quot; aria-label=&quot;Whisper 编码、解码与本仓库 CTC 分支数据流&quot;&gt;
+      &lt;div class=&quot;lab-lane&quot; aria-label=&quot;音频编码路径&quot;&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;wave&quot;&gt;16 kHz waveform&lt;/button&gt;
+        &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;mel&quot;&gt;80-bin Log-Mel&lt;/button&gt;
+        &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;encoder&quot;&gt;AudioEncoder&lt;/button&gt;
+        &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;features&quot;&gt;Audio features&lt;/button&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;lab-cross-link&quot; aria-label=&quot;音频特征通过交叉注意力进入文本解码器&quot;&gt;
+        &lt;code&gt;audio_features&lt;/code&gt;
+        &lt;span aria-hidden=&quot;true&quot;&gt;↓ cross-attention ↓&lt;/span&gt;
+        &lt;code&gt;TextDecoder&lt;/code&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;lab-lane&quot; aria-label=&quot;自回归文本路径&quot;&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;tokens&quot;&gt;Prompt / token history&lt;/button&gt;
+        &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;decoder&quot;&gt;TextDecoder&lt;/button&gt;
+        &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;search&quot;&gt;Logits / rules / search&lt;/button&gt;
+        &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+        &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;output&quot;&gt;Text / timestamps&lt;/button&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;lab-fork&quot;&gt;
+        &lt;span class=&quot;viz-badge&quot;&gt;固定提交实际 CTC 分支&lt;/span&gt;
+        &lt;div class=&quot;lab-lane lab-lane-short&quot; aria-label=&quot;本仓库默认 CTC 解码路径&quot;&gt;
+          &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;fork-features&quot;&gt;Audio features&lt;/button&gt;
+          &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+          &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;ctc&quot;&gt;46-phone CTC head&lt;/button&gt;
+          &lt;span class=&quot;lab-arrow&quot; aria-hidden=&quot;true&quot;&gt;→&lt;/span&gt;
+          &lt;button type=&quot;button&quot; class=&quot;btn btn-block&quot; data-node=&quot;phones&quot;&gt;Collapsed phone sequence&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section id=&quot;whisper-workbench&quot; class=&quot;lab-workbench&quot; aria-labelledby=&quot;whisper-workbench-title&quot; hidden&gt;
+      &lt;div class=&quot;lab-header-row&quot;&gt;
+        &lt;h3 id=&quot;whisper-workbench-title&quot;&gt;静态源码推演实验&lt;/h3&gt;
+        &lt;span id=&quot;whisper-workbench-badge&quot; class=&quot;viz-badge&quot;&gt;待操作&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;div id=&quot;whisper-workbench-controls&quot; class=&quot;viz-controls&quot;&gt;&lt;/div&gt;
+      &lt;div id=&quot;whisper-workbench-stage&quot; class=&quot;lab-stage&quot; role=&quot;group&quot; aria-label=&quot;当前章节实验结果&quot;&gt;&lt;/div&gt;
+      &lt;p id=&quot;whisper-workbench-summary&quot; class=&quot;text-small&quot;&gt;&lt;/p&gt;
+    &lt;/section&gt;
+
+    &lt;section class=&quot;card lab-detail&quot; aria-labelledby=&quot;whisper-current-title&quot;&gt;
+      &lt;h3 id=&quot;whisper-current-title&quot;&gt;&lt;/h3&gt;
+      &lt;dl class=&quot;lab-contract&quot;&gt;
+        &lt;dt&gt;学习目标&lt;/dt&gt;
+        &lt;dd id=&quot;whisper-objective&quot;&gt;&lt;/dd&gt;
+        &lt;dt&gt;张量契约&lt;/dt&gt;
+        &lt;dd id=&quot;whisper-contract&quot;&gt;&lt;/dd&gt;
+        &lt;dt&gt;关键机制&lt;/dt&gt;
+        &lt;dd id=&quot;whisper-mechanism&quot;&gt;&lt;/dd&gt;
+      &lt;/dl&gt;
+      &lt;div class=&quot;lab-source-row text-small&quot;&gt;
+        &lt;span&gt;&lt;code id=&quot;whisper-source-path&quot;&gt;&lt;/code&gt; · &lt;span id=&quot;whisper-source-symbol&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+        &lt;a id=&quot;whisper-source-link&quot; href=&quot;https://github.com/chaychuakip-a11y/whisper&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;查看固定提交源码&lt;/a&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;form id=&quot;whisper-quiz&quot; class=&quot;lab-quiz&quot; hidden novalidate&gt;
+      &lt;fieldset&gt;
+        &lt;legend id=&quot;whisper-question&quot;&gt;&lt;/legend&gt;
+        &lt;div id=&quot;whisper-options&quot; class=&quot;lab-options&quot;&gt;&lt;/div&gt;
+      &lt;/fieldset&gt;
+      &lt;p id=&quot;whisper-feedback&quot; class=&quot;lab-feedback&quot;&gt;&lt;/p&gt;
+    &lt;/form&gt;
+
+    &lt;details class=&quot;lab-source&quot;&gt;
+      &lt;summary&gt;源码定位与核对点&lt;/summary&gt;
+      &lt;pre&gt;&lt;code id=&quot;whisper-source-note&quot;&gt;&lt;/code&gt;&lt;/pre&gt;
+    &lt;/details&gt;
+  &lt;/main&gt;
+
+  &lt;div class=&quot;viz-controls lab-actions&quot; aria-label=&quot;课程控制&quot;&gt;
+    &lt;button id=&quot;whisper-prev&quot; type=&quot;button&quot; class=&quot;btn&quot;&gt;上一步&lt;/button&gt;
+    &lt;button id=&quot;whisper-ask&quot; type=&quot;button&quot; class=&quot;btn btn-ghost&quot;&gt;让 Codex 追问本节&lt;/button&gt;
+    &lt;button id=&quot;whisper-primary&quot; type=&quot;button&quot; class=&quot;btn btn-primary&quot;&gt;开始本节测验&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;p id=&quot;whisper-status&quot; class=&quot;text-small text-muted&quot;&gt;&lt;/p&gt;
+  &lt;section id=&quot;whisper-prompt-panel&quot; class=&quot;card lab-prompt&quot; aria-labelledby=&quot;whisper-prompt-title&quot; hidden&gt;
+    &lt;h3 id=&quot;whisper-prompt-title&quot;&gt;源码追问题目&lt;/h3&gt;
+    &lt;label class=&quot;form-label&quot; for=&quot;whisper-prompt-text&quot;&gt;复制到任意 AI 对话中继续学习&lt;/label&gt;
+    &lt;textarea id=&quot;whisper-prompt-text&quot; class=&quot;form-control&quot; rows=&quot;10&quot; readonly&gt;&lt;/textarea&gt;
+    &lt;div class=&quot;viz-controls&quot;&gt;
+      &lt;button id=&quot;whisper-prompt-copy&quot; type=&quot;button&quot; class=&quot;btn btn-primary&quot;&gt;复制题目&lt;/button&gt;
+      &lt;button id=&quot;whisper-prompt-close&quot; type=&quot;button&quot; class=&quot;btn btn-ghost&quot;&gt;关闭&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p id=&quot;whisper-prompt-status&quot; class=&quot;text-small text-muted&quot;&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;p id=&quot;whisper-announcer&quot; class=&quot;sr-only&quot; role=&quot;status&quot; aria-live=&quot;polite&quot; aria-atomic=&quot;true&quot;&gt;&lt;/p&gt;
+
+  &lt;script&gt;
+    (() =&gt; {
+      const root = document.getElementById(&quot;whisper-architecture-lab&quot;);
+      if (!root) return;
+
+      const commit = &quot;c5e19ad7656eccdd891d1f49cd283dd28b024008&quot;;
+      const repoBase = `https://github.com/chaychuakip-a11y/whisper/blob/${commit}/`;
+      const modules = [
+        {
+          title: &quot;1. 端到端地图&quot;,
+          objective: &quot;区分声学编码器与条件文本解码器，并能复述两条信息流。&quot;,
+          contract: &quot;Mel [B, 80, T] → audio features [B, ceil(T/2), D]；tokens [B, U] → logits [B, U, V]。&quot;,
+          mechanism: &quot;masked self-attention 读取 token 历史；cross-attention 读取编码后的音频。&quot;,
+          source: {
+            path: &quot;whisper/model.py · L374–406&quot;,
+            symbol: &quot;Whisper.forward&quot;,
+            url: repoBase + &quot;whisper/model.py#L374-L406&quot;,
+            note: [
+              &quot;主符号: Whisper.__init__ / Whisper.forward&quot;,
+              &quot;追踪: mel → encoder → audio_features → decoder(tokens, audio_features)&quot;,
+              &quot;仓库差异: 此包装器把 encoder/decoder 的 state 宽度固定为 1280。&quot;
+            ]
+          },
+          active: [&quot;wave&quot;, &quot;mel&quot;, &quot;encoder&quot;, &quot;features&quot;, &quot;tokens&quot;, &quot;decoder&quot;, &quot;search&quot;, &quot;output&quot;],
+          question: &quot;TextDecoder 预测下一个 token 时，直接依赖哪两类上下文？&quot;,
+          choices: [&quot;原始 waveform 与未来 tokens&quot;, &quot;历史 tokens 与 encoder audio features&quot;, &quot;CTC blank 与 Mel filterbank&quot;],
+          correct: 1,
+          right: &quot;正确：self-attention 建模文本历史，cross-attention 条件化于音频特征。&quot;,
+          wrong: &quot;回到两条箭头：decoder 的文本侧输入来自历史 token，声学侧输入来自 encoder。&quot;
+        },
+        {
+          title: &quot;2. 音频到 Log-Mel&quot;,
+          objective: &quot;从采样率、窗口长度和 hop 推导 Whisper 的 30 秒输入形状。&quot;,
+          contract: &quot;16,000 Hz × 30 s = 480,000 samples；hop 160 → 3,000 frames；80 Mel bins。&quot;,
+          mechanism: &quot;STFT 功率谱 → Mel 滤波 → log10 动态范围截断 → 归一化。&quot;,
+          source: {
+            path: &quot;whisper/audio.py · L12–19, L92–124&quot;,
+            symbol: &quot;log_mel_spectrogram&quot;,
+            url: repoBase + &quot;whisper/audio.py#L12-L19&quot;,
+            note: [
+              &quot;常量: SAMPLE_RATE=16000, N_FFT=400, HOP_LENGTH=160, CHUNK_LENGTH=30&quot;,
+              &quot;输出: 80 × n_frames 的 log-Mel&quot;,
+              &quot;运行核对: audio.py 读取 assets/mel_filters.npz，但该提交的文件树未包含它。&quot;
+            ]
+          },
+          active: [&quot;wave&quot;, &quot;mel&quot;],
+          question: &quot;30 秒音频在 stride-2 卷积之前，对应多少个 Mel 时间帧？&quot;,
+          choices: [&quot;1,500&quot;, &quot;3,000&quot;, &quot;48,000&quot;],
+          correct: 1,
+          right: &quot;正确：480,000 samples ÷ 160 samples/hop = 3,000 frames。&quot;,
+          wrong: &quot;先用 16,000×30 得到 samples，再除以 hop=160；stride-2 是 encoder 的下一步。&quot;
+        },
+        {
+          title: &quot;3. AudioEncoder&quot;,
+          objective: &quot;沿着卷积、位置编码和 Transformer blocks 推导 encoder 输出。&quot;,
+          contract: &quot;[B, 80, 3000] → Conv1d → stride-2 Conv1d → [B, 1500, D]。&quot;,
+          mechanism: &quot;卷积下采样后转为时间主轴，加入固定正弦位置编码，再经过 N 个 pre-norm self-attention blocks。&quot;,
+          source: {
+            path: &quot;whisper/model.py · L133–163&quot;,
+            symbol: &quot;AudioEncoder.forward&quot;,
+            url: repoBase + &quot;whisper/model.py#L133-L163&quot;,
+            note: [
+              &quot;顺序: conv1 → GELU → conv2(stride=2) → GELU → permute&quot;,
+              &quot;位置: 固定 sinusoidal embedding&quot;,
+              &quot;输出: ln_post(blocks(x + position))&quot;
+            ]
+          },
+          active: [&quot;mel&quot;, &quot;encoder&quot;, &quot;features&quot;],
+          question: &quot;哪一步把 3,000 个 Mel 帧变成约 1,500 个 encoder 位置？&quot;,
+          choices: [&quot;conv1 的 padding=1&quot;, &quot;conv2 的 stride=2&quot;, &quot;最后的 LayerNorm&quot;],
+          correct: 1,
+          right: &quot;正确：第二个 Conv1d 的 stride=2 完成时间轴二倍下采样。&quot;,
+          wrong: &quot;查看 AudioEncoder.__init__：只有 conv2 明确设置了 stride=2。&quot;
+        },
+        {
+          title: &quot;4. Self-attention 与 Cross-attention&quot;,
+          objective: &quot;准确指出 Q、K、V 的来源，并读懂一个残差注意力块。&quot;,
+          contract: &quot;Q [B,H,Tq,d] × K [B,H,d,Tk] → scores [B,H,Tq,Tk] → weighted V。&quot;,
+          mechanism: &quot;self-attention 的 Q/K/V 同源；cross-attention 的 Q 来自文本状态，K/V 来自 audio features。&quot;,
+          source: {
+            path: &quot;whisper/model.py · L57–130&quot;,
+            symbol: &quot;MultiHeadAttention / ResidualAttentionBlock&quot;,
+            url: repoBase + &quot;whisper/model.py#L57-L130&quot;,
+            note: [
+              &quot;分支条件: xa is None → self-attention；xa exists → cross-attention K/V&quot;,
+              &quot;缩放: Q 与 K 各乘 head_dim^(-1/4)&quot;,
+              &quot;残差顺序: attention → optional cross-attention → MLP&quot;
+            ]
+          },
+          active: [&quot;encoder&quot;, &quot;features&quot;, &quot;decoder&quot;],
+          question: &quot;TextDecoder 的 cross-attention 中，Q 与 K/V 分别来自哪里？&quot;,
+          choices: [&quot;Q 来自文本状态；K/V 来自 audio features&quot;, &quot;Q 来自 audio；K/V 来自未来文本&quot;, &quot;Q/K/V 全部来自 Mel&quot;],
+          correct: 0,
+          right: &quot;正确：decoder state 发出查询，encoder 的音频表示提供 keys 与 values。&quot;,
+          wrong: &quot;看 MultiHeadAttention.forward：query 总由 x 生成；xa 存在时 key/value 由 xa 生成。&quot;
+        },
+        {
+          title: &quot;5. TextDecoder&quot;,
+          objective: &quot;理解 causal mask、交叉注意力与权重共享如何共同生成词表 logits。&quot;,
+          contract: &quot;token IDs [B,U] → embedding + learned position → decoder blocks → logits [B,U,V]。&quot;,
+          mechanism: &quot;上三角 −∞ mask 禁止看未来；每层依次 self-attn、cross-attn、MLP；输出投影复用 token embedding 权重。&quot;,
+          source: {
+            path: &quot;whisper/model.py · L166–200&quot;,
+            symbol: &quot;TextDecoder.forward&quot;,
+            url: repoBase + &quot;whisper/model.py#L166-L200&quot;,
+            note: [
+              &quot;位置: learned positional_embedding[offset:offset+U]&quot;,
+              &quot;约束: causal upper-triangular mask&quot;,
+              &quot;输出: normalized states × token_embedding.weightᵀ&quot;
+            ]
+          },
+          active: [&quot;tokens&quot;, &quot;decoder&quot;, &quot;search&quot;],
+          question: &quot;为什么 TextDecoder 需要上三角 −∞ causal mask？&quot;,
+          choices: [&quot;避免当前 token 看到未来 token&quot;, &quot;把音频帧减少一半&quot;, &quot;把 beam 数限制为 1&quot;],
+          correct: 0,
+          right: &quot;正确：自回归训练和推理必须保持只能访问当前位置之前的文本。&quot;,
+          wrong: &quot;mask 作用于文本 self-attention 的 qk scores，不参与卷积或 beam 数量。&quot;
+        },
+        {
+          title: &quot;6. KV cache&quot;,
+          objective: &quot;解释首轮与后续解码的计算差异，以及 beam search 为什么要重排 cache。&quot;,
+          contract: &quot;首轮输入全部 initial tokens；后续轮次只输入 tokens[:, -1:]。&quot;,
+          mechanism: &quot;self-attention K/V 随 token 追加；固定音频的 cross-attention K/V 只算一次；beam 换序时 cache 同步换序。&quot;,
+          source: {
+            path: &quot;whisper/decoding.py · L163–214；model.py · L416–446&quot;,
+            symbol: &quot;PyTorchInference / install_kv_cache_hooks&quot;,
+            url: repoBase + &quot;whisper/decoding.py#L163-L214&quot;,
+            note: [
+              &quot;首轮: 安装 key/value forward hooks&quot;,
+              &quot;后续: tokens 长于 initial_token_length 时只保留最后 1 token&quot;,
+              &quot;beam: rearrange_kv_cache(source_indices)&quot;
+            ]
+          },
+          active: [&quot;tokens&quot;, &quot;decoder&quot;],
+          question: &quot;为什么 cross-attention 的 K/V cache 不需要随生成 token 一直增长？&quot;,
+          choices: [&quot;因为 audio features 在一次 decode 中固定&quot;, &quot;因为 causal mask 会删除 audio&quot;, &quot;因为词表大小固定&quot;],
+          correct: 0,
+          right: &quot;正确：cross-attention 的 K/V 来自固定 encoder 输出，可一次投影后复用。&quot;,
+          wrong: &quot;区分 cache 来源：self K/V 来自不断增长的文本；cross K/V 来自固定音频。&quot;
+        },
+        {
+          title: &quot;7. 自回归 DecodingTask&quot;,
+          objective: &quot;按正确顺序串起 initial tokens、logit rules、greedy/beam 与 sequence ranking。&quot;,
+          contract: &quot;last-position logits [B,V] → filters → greedy / beam → append one token。&quot;,
+          mechanism: &quot;DecodingTask 组装 tokenizer、inference、ranker、decoder 和 filters；这是本仓保留但当前 run() 未启用的 AR 路径。&quot;,
+          source: {
+            path: &quot;whisper/decoding.py · L507–695&quot;,
+            symbol: &quot;DecodingTask._main_loop&quot;,
+            url: repoBase + &quot;whisper/decoding.py#L507-L568&quot;,
+            note: [
+              &quot;初始化: tokenizer → initial_tokens → inference → ranker → decoder → filters&quot;,
+              &quot;循环: decoder logits → last position → filters → decoder.update&quot;,
+              &quot;重要: 本仓 DecodingTask.run 当前没有调用这个 loop。&quot;
+            ]
+          },
+          active: [&quot;tokens&quot;, &quot;decoder&quot;, &quot;search&quot;],
+          question: &quot;temperature=0 且未设置 beam_size 时，下一 token 如何选择？&quot;,
+          choices: [&quot;对 logits 做 argmax&quot;, &quot;从均匀分布随机抽样&quot;, &quot;直接使用 CTC blank&quot;],
+          correct: 0,
+          right: &quot;正确：GreedyDecoder 在 temperature=0 时使用 argmax。&quot;,
+          wrong: &quot;查看 GreedyDecoder.update：temperature 为 0 时走 argmax，非零才采样。&quot;
+        },
+        {
+          title: &quot;8. 控制 tokens 与时间戳&quot;,
+          objective: &quot;读懂 SOT/language/task 前缀，并把 timestamp token 差值换算成秒。&quot;,
+          contract: &quot;SOT + language + task 启动生成；timestamp offset × 0.02 s 定位时间。&quot;,
+          mechanism: &quot;timestamp rules 约束成对输出、初始时间上限与文本/时间戳切换；本仓还加入额外语种与多目标翻译 tokens。&quot;,
+          source: {
+            path: &quot;whisper/tokenizer.py · L285–383；decoding.py · L464–505&quot;,
+            symbol: &quot;get_tokenizer / ApplyTimestampRules&quot;,
+            url: repoBase + &quot;whisper/tokenizer.py#L285-L310&quot;,
+            note: [
+              &quot;控制前缀: start-of-transcript + language + task&quot;,
+              &quot;时间精度: encoder stride 2 × hop 160 ÷ 16000 = 0.02 s&quot;,
+              &quot;仓库扩展: translate_to_ar/ru/th/hi/vi/de/es/it/pt/fr/ja/ko/cn&quot;
+            ]
+          },
+          active: [&quot;tokens&quot;, &quot;search&quot;, &quot;output&quot;],
+          question: &quot;两个 timestamp token 的 offset 相差 25，对应多长时间？&quot;,
+          choices: [&quot;0.25 秒&quot;, &quot;0.50 秒&quot;, &quot;2.50 秒&quot;],
+          correct: 1,
+          right: &quot;正确：25 × 0.02 s = 0.50 s。&quot;,
+          wrong: &quot;每个 timestamp offset 是 20 ms，也就是 0.02 秒。&quot;
+        },
+        {
+          title: &quot;9. 长音频 transcribe&quot;,
+          objective: &quot;区分长音频控制流中的 AR 语义与当前 CTC 实际效果。&quot;,
+          contract: &quot;整段 Mel → 约 3,000-frame chunks → decode → segments → 更新 seek。&quot;,
+          mechanism: &quot;transcribe 会构造上一窗口 prompt；保留的 AR 路径使用它，当前 CTC 路径不读取 token 内容且通常按整窗推进 seek。&quot;,
+          source: {
+            path: &quot;whisper/transcribe.py · L86–140, L185–287&quot;,
+            symbol: &quot;transcribe&quot;,
+            url: repoBase + &quot;whisper/transcribe.py#L86-L140&quot;,
+            note: [
+              &quot;入口: audio → log_mel_spectrogram → optional language detection&quot;,
+              &quot;窗口: N_Len=3000，逐段调用 model.decode&quot;,
+              &quot;上下文: prompt=all_tokens[prompt_reset_since:]；timestamp 决定 segment 与 seek&quot;
+            ]
+          },
+          active: [&quot;wave&quot;, &quot;mel&quot;, &quot;tokens&quot;, &quot;output&quot;],
+          question: &quot;在保留的自回归 _main_loop 中，condition_on_previous_text=True 的主要作用是什么？&quot;,
+          choices: [&quot;把前一窗口输出作为后一窗口上下文&quot;, &quot;让 encoder 看见未来音频&quot;, &quot;把 Mel bins 从 80 改成 128&quot;],
+          correct: 0,
+          right: &quot;正确：AR 路径用它增强跨窗口一致性；当前 _main_loop_ctc 不读取 token 内容，所以该 prompt 不影响 CTC 输出。&quot;,
+          wrong: &quot;该选项控制 prompt_reset_since 与 all_tokens 的继承，不改变 encoder 输入维度。&quot;
+        },
+        {
+          title: &quot;10. 本仓库 CTC / LM 改造&quot;,
+          objective: &quot;把标准 Whisper 能力与这个提交当前真正执行的路径严格分开。&quot;,
+          contract: &quot;CTC: [B,T,1280] → [T,B,46]；LM: tokens [B,U] → vocab logits [B,U,V]，不读取音频。&quot;,
+          mechanism: &quot;当前 run() 默认 CTC best-path；LMTextDecoder 关闭 cross-attention，仅保留因果 self-attention，但不在默认入口上。&quot;,
+          source: {
+            path: &quot;whisper/decoding.py · L697–722, L762–841&quot;,
+            symbol: &quot;_main_loop_ctc / DecodingTask.run&quot;,
+            url: repoBase + &quot;whisper/decoding.py#L697-L722&quot;,
+            note: [
+              &quot;实际控制流: run() → _main_loop_ctc()&quot;,
+              &quot;CTC 后处理: frame argmax → collapse repeats → remove blank=0&quot;,
+              &quot;批处理风险: _main_loop_ctc 只解 logits[0]，随后却按 n_audio × n_group reshape。&quot;,
+              &quot;可移植性核对: 46 类、1280 宽度和 /train33/... phoneset 绝对路径均被硬编码。&quot;,
+              &quot;checkpoint 风险: 官方权重没有新增的 ctc_loss 参数，而 load_state_dict 默认严格加载。&quot;,
+              &quot;LM 包装风险: WhisperLM 把 audio_features 作为 LMTextDecoder 的第二参数传入，但该参数实际被当作 kv_cache 字典。&quot;
+            ]
+          },
+          active: [&quot;features&quot;, &quot;fork-features&quot;, &quot;ctc&quot;, &quot;phones&quot;],
+          question: &quot;在该提交的 DecodingTask.run() 中，默认真正执行哪条主解码路径？&quot;,
+          choices: [&quot;_main_loop 的 autoregressive greedy/beam&quot;, &quot;_main_loop_ctc 的逐帧 CTC&quot;, &quot;WhisperLM 的纯语言模型&quot;],
+          correct: 1,
+          right: &quot;正确：L789 的 AR 调用被注释，L790 调用 _main_loop_ctc。&quot;,
+          wrong: &quot;不要只看类是否存在，要沿 run() 的实际调用行判断当前控制流。&quot;
+        },
+        {
+          title: &quot;11. 源码推演结业关&quot;,
+          objective: &quot;不运行代码，联合推导 shape、cache 行为与本仓实际分支。&quot;,
+          contract: &quot;30 s input [1,80,3000] → encoder [1,1500,1280]；AR cache 后每轮输入 1 token。&quot;,
+          mechanism: &quot;精读源码时同时区分：模块设计、保留实现、入口函数当前真正调用的路径。&quot;,
+          source: {
+            path: &quot;audio.py → model.py → decoding.py&quot;,
+            symbol: &quot;端到端 control-flow trace&quot;,
+            url: `https://github.com/chaychuakip-a11y/whisper/tree/${commit}/whisper`,
+            note: [
+              &quot;推演顺序: 常量与 hop → conv stride → attention dimensions → cache branch → DecodingTask.run&quot;,
+              &quot;掌握标准: 能解释 [ceil(T/2),D]、cross-attention K/V、last-token cache、AR 与 CTC 的分界。&quot;
+            ]
+          },
+          active: [&quot;wave&quot;, &quot;mel&quot;, &quot;encoder&quot;, &quot;features&quot;, &quot;tokens&quot;, &quot;decoder&quot;, &quot;search&quot;, &quot;output&quot;, &quot;fork-features&quot;, &quot;ctc&quot;, &quot;phones&quot;],
+          question: &quot;哪一项完整描述了 30 秒输入在这个提交中的关键执行事实？&quot;,
+          choices: [
+            &quot;encoder 输出 [1,1500,1280]；保留的 AR cache 后续只喂最后 token；当前 run() 走 CTC&quot;,
+            &quot;encoder 输出 [1,3000,1280]；decoder 可看未来 token；当前 run() 走 greedy&quot;,
+            &quot;encoder 输出 [1,1500,80]；cross-attention 的 Q 来自音频；当前 run() 走 beam&quot;
+          ],
+          correct: 0,
+          right: &quot;结业题正确：shape、cache 和实际控制流三项均已对齐源码；下一步进行无选项源码答辩。&quot;,
+          wrong: &quot;分三步复核：conv2 stride=2；cache 后只喂最后 token；run() 第 790 行启用 CTC。&quot;
+        }
+      ];
+
+      const state = {
+        index: 0,
+        phase: &quot;explain&quot;,
+        answer: null,
+        completed: new Set(),
+        labTouched: new Set(),
+        attempts: new Map(),
+        feedback: &quot;&quot;
+      };
+
+      const labState = {
+        duration: 30,
+        melFrames: 3000,
+        attentionMode: &quot;cross&quot;,
+        textLength: 4,
+        causalPosition: 4,
+        cacheStep: 0,
+        decodeMode: &quot;ctc&quot;,
+        timestampIndex: 137,
+        windowOffset: 30,
+        audioDuration: 65,
+        windowIndex: 0,
+        forkMode: &quot;ctc&quot;,
+        lmLength: 4,
+        ctcInput: &quot;0 2 2 0 3 3 3 0 2&quot;
+      };
+
+      const els = {
+        architecture: root.querySelector(&quot;.lab-visual&quot;),
+        stepCount: root.querySelector(&quot;#whisper-step-count&quot;),
+        progress: root.querySelector(&quot;#whisper-progress&quot;),
+        progressBar: root.querySelector(&quot;#whisper-progress .progress-bar&quot;),
+        select: root.querySelector(&quot;#whisper-step-select&quot;),
+        title: root.querySelector(&quot;#whisper-current-title&quot;),
+        objective: root.querySelector(&quot;#whisper-objective&quot;),
+        contract: root.querySelector(&quot;#whisper-contract&quot;),
+        mechanism: root.querySelector(&quot;#whisper-mechanism&quot;),
+        sourcePath: root.querySelector(&quot;#whisper-source-path&quot;),
+        sourceSymbol: root.querySelector(&quot;#whisper-source-symbol&quot;),
+        sourceLink: root.querySelector(&quot;#whisper-source-link&quot;),
+        sourceNote: root.querySelector(&quot;#whisper-source-note&quot;),
+        workbench: root.querySelector(&quot;#whisper-workbench&quot;),
+        workbenchBadge: root.querySelector(&quot;#whisper-workbench-badge&quot;),
+        workbenchControls: root.querySelector(&quot;#whisper-workbench-controls&quot;),
+        workbenchStage: root.querySelector(&quot;#whisper-workbench-stage&quot;),
+        workbenchSummary: root.querySelector(&quot;#whisper-workbench-summary&quot;),
+        quiz: root.querySelector(&quot;#whisper-quiz&quot;),
+        question: root.querySelector(&quot;#whisper-question&quot;),
+        options: root.querySelector(&quot;#whisper-options&quot;),
+        feedback: root.querySelector(&quot;#whisper-feedback&quot;),
+        prev: root.querySelector(&quot;#whisper-prev&quot;),
+        ask: root.querySelector(&quot;#whisper-ask&quot;),
+        primary: root.querySelector(&quot;#whisper-primary&quot;),
+        status: root.querySelector(&quot;#whisper-status&quot;),
+        promptPanel: root.querySelector(&quot;#whisper-prompt-panel&quot;),
+        promptTitle: root.querySelector(&quot;#whisper-prompt-title&quot;),
+        promptText: root.querySelector(&quot;#whisper-prompt-text&quot;),
+        promptCopy: root.querySelector(&quot;#whisper-prompt-copy&quot;),
+        promptClose: root.querySelector(&quot;#whisper-prompt-close&quot;),
+        promptStatus: root.querySelector(&quot;#whisper-prompt-status&quot;),
+        announcer: root.querySelector(&quot;#whisper-announcer&quot;)
+      };
+
+      const nodeToStep = {
+        wave: 1,
+        mel: 1,
+        encoder: 2,
+        features: 3,
+        tokens: 4,
+        decoder: 4,
+        search: 6,
+        output: 8,
+        &quot;fork-features&quot;: 9,
+        ctc: 9,
+        phones: 9
+      };
+
+      modules.forEach((module, index) =&gt; {
+        const option = document.createElement(&quot;option&quot;);
+        option.value = String(index);
+        option.textContent = module.title;
+        els.select.appendChild(option);
+      });
+
+      function openStep(index) {
+        state.index = Math.max(0, Math.min(modules.length - 1, index));
+        els.promptPanel.hidden = true;
+        const finalLocked = state.index === modules.length - 1
+          &amp;&amp; modules.slice(0, -1).some((_, moduleIndex) =&gt; !state.completed.has(moduleIndex));
+        state.phase = finalLocked ? &quot;locked&quot; : (state.completed.has(state.index) ? &quot;correct&quot; : &quot;explain&quot;);
+        state.answer = state.completed.has(state.index) ? modules[state.index].correct : null;
+        state.feedback = finalLocked ? &quot;结业关将在前 10 节全部完成后开放。&quot; : (state.completed.has(state.index) ? modules[state.index].right : &quot;&quot;);
+        render();
+      }
+
+      function makeElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function makeStats(items) {
+        const grid = makeElement(&quot;div&quot;, &quot;viz-grid&quot;);
+        items.forEach((item) =&gt; {
+          const card = makeElement(&quot;div&quot;, &quot;card viz-stat&quot;);
+          card.append(
+            makeElement(&quot;div&quot;, &quot;text-muted&quot;, item.label),
+            makeElement(&quot;div&quot;, &quot;viz-stat-value&quot;, item.value)
+          );
+          if (item.context) card.append(makeElement(&quot;div&quot;, &quot;text-small&quot;, item.context));
+          grid.appendChild(card);
+        });
+        return grid;
+      }
+
+      function makeTrack(items) {
+        const track = makeElement(&quot;div&quot;, &quot;lab-track&quot;);
+        items.forEach((item, index) =&gt; {
+          const node = makeElement(&quot;div&quot;, &quot;lab-track-item&quot;);
+          node.appendChild(makeElement(&quot;code&quot;, &quot;&quot;, item));
+          track.appendChild(node);
+          if (index &lt; items.length - 1) track.appendChild(makeElement(&quot;span&quot;, &quot;lab-arrow&quot;, &quot;→&quot;));
+        });
+        return track;
+      }
+
+      function makeTable(headers, rows) {
+        const table = makeElement(&quot;table&quot;, &quot;table table-sm&quot;);
+        const head = document.createElement(&quot;thead&quot;);
+        const headRow = document.createElement(&quot;tr&quot;);
+        headers.forEach((header) =&gt; headRow.appendChild(makeElement(&quot;th&quot;, &quot;&quot;, header)));
+        headRow.querySelectorAll(&quot;th&quot;).forEach((cell) =&gt; cell.setAttribute(&quot;scope&quot;, &quot;col&quot;));
+        head.appendChild(headRow);
+        const body = document.createElement(&quot;tbody&quot;);
+        rows.forEach((row) =&gt; {
+          const tr = document.createElement(&quot;tr&quot;);
+          row.forEach((value, index) =&gt; {
+            const cell = document.createElement(index === 0 ? &quot;th&quot; : &quot;td&quot;);
+            cell.textContent = value;
+            if (index === 0) cell.setAttribute(&quot;scope&quot;, &quot;row&quot;);
+            tr.appendChild(cell);
+          });
+          body.appendChild(tr);
+        });
+        table.append(head, body);
+        return table;
+      }
+
+      function makeProgress(label, value, maximum, context) {
+        const wrapper = makeElement(&quot;div&quot;, &quot;&quot;);
+        const row = makeElement(&quot;div&quot;, &quot;lab-source-row text-small&quot;);
+        row.append(makeElement(&quot;span&quot;, &quot;&quot;, label), makeElement(&quot;code&quot;, &quot;&quot;, context));
+        const progress = makeElement(&quot;div&quot;, &quot;progress&quot;);
+        progress.setAttribute(&quot;role&quot;, &quot;progressbar&quot;);
+        progress.setAttribute(&quot;aria-label&quot;, label);
+        progress.setAttribute(&quot;aria-valuemin&quot;, &quot;0&quot;);
+        progress.setAttribute(&quot;aria-valuemax&quot;, String(maximum));
+        progress.setAttribute(&quot;aria-valuenow&quot;, String(value));
+        const bar = makeElement(&quot;div&quot;, &quot;progress-bar&quot;);
+        bar.style.width = `${Math.min(100, Math.round((value / maximum) * 100))}%`;
+        progress.appendChild(bar);
+        wrapper.append(row, progress);
+        return wrapper;
+      }
+
+      function touchLab() {
+        state.labTouched.add(state.index);
+        els.workbenchBadge.textContent = &quot;已操作&quot;;
+        els.announcer.textContent = `第 ${state.index + 1} 节实验已操作，可以结合结果完成小测。`;
+      }
+
+      function addRangeControl(labelText, key, minimum, maximum, step, format, draw) {
+        const label = makeElement(&quot;label&quot;, &quot;form-label&quot;);
+        const value = makeElement(&quot;span&quot;, &quot;&quot;, format(labState[key]));
+        const input = document.createElement(&quot;input&quot;);
+        input.className = &quot;form-range&quot;;
+        input.type = &quot;range&quot;;
+        input.min = String(minimum);
+        input.max = String(maximum);
+        input.step = String(step);
+        input.value = String(labState[key]);
+        input.id = `whisper-lab-${key}`;
+        label.htmlFor = input.id;
+        label.append(document.createTextNode(`${labelText} `), value, input);
+        input.addEventListener(&quot;input&quot;, () =&gt; {
+          labState[key] = Number(input.value);
+          value.textContent = format(labState[key]);
+          touchLab();
+          draw();
+        });
+        els.workbenchControls.appendChild(label);
+        return { input, value };
+      }
+
+      function addModeButtons(labelText, key, choices) {
+        els.workbenchControls.appendChild(makeElement(&quot;span&quot;, &quot;form-label&quot;, labelText));
+        choices.forEach((choice) =&gt; {
+          const button = makeElement(&quot;button&quot;, &quot;btn&quot;, choice.label);
+          button.type = &quot;button&quot;;
+          button.dataset.labValue = choice.value;
+          button.setAttribute(&quot;aria-pressed&quot;, labState[key] === choice.value ? &quot;true&quot; : &quot;false&quot;);
+          button.addEventListener(&quot;click&quot;, () =&gt; {
+            labState[key] = choice.value;
+            touchLab();
+            renderWorkbench();
+            Array.from(els.workbenchControls.querySelectorAll(&quot;button&quot;))
+              .find((candidate) =&gt; candidate.dataset.labValue === choice.value)
+              ?.focus();
+          });
+          els.workbenchControls.appendChild(button);
+        });
+      }
+
+      function renderAudioLab() {
+        const draw = () =&gt; {
+          const samples = Math.round(labState.duration * 16000);
+          const frames = Math.floor(samples / 160);
+          els.workbenchStage.replaceChildren(
+            makeStats([
+              { label: &quot;samples&quot;, value: samples.toLocaleString(&quot;en-US&quot;), context: &quot;16 kHz mono&quot; },
+              { label: &quot;Mel frames&quot;, value: frames.toLocaleString(&quot;en-US&quot;), context: &quot;hop 160 · 10 ms&quot; },
+              { label: &quot;Mel shape&quot;, value: `[80, ${frames}]`, context: &quot;encoder input&quot; }
+            ]),
+            makeTrack([`${labState.duration} s waveform`, `${frames} STFT steps`, `80 × ${frames} Log-Mel`])
+          );
+          els.workbenchSummary.textContent = &quot;源码推导：整数秒输入每秒产生 100 个 Mel 帧；30 秒对应 3,000 帧。&quot;;
+        };
+        addRangeControl(&quot;音频时长&quot;, &quot;duration&quot;, 1, 30, 1, (value) =&gt; `${value} s`, draw);
+        draw();
+      }
+
+      function renderEncoderLab() {
+        const draw = () =&gt; {
+          const positions = Math.ceil(labState.melFrames / 2);
+          els.workbenchStage.replaceChildren(
+            makeStats([
+              { label: &quot;Mel frames&quot;, value: String(labState.melFrames), context: &quot;T&quot; },
+              { label: &quot;post-conv positions&quot;, value: String(positions), context: &quot;ceil(T/2)&quot; },
+              { label: &quot;fork state&quot;, value: &quot;1280&quot;, context: &quot;hard-coded D&quot; }
+            ]),
+            makeTrack([
+              `[B,80,${labState.melFrames}]`,
+              `[B,1280,${labState.melFrames}]`,
+              `[B,1280,${positions}]`,
+              `[B,${positions},1280]`
+            ])
+          );
+          els.workbenchSummary.textContent = positions === 1500
+            ? &quot;conv2 得到 1,500 个位置，正好匹配本模型固定的位置编码长度。&quot;
+            : `conv2 先得到 ${positions}；随后 AudioEncoder.forward 的 shape assert 会因固定 n_ctx=1500 而拒绝该输入。`;
+        };
+        addRangeControl(&quot;Mel 帧数&quot;, &quot;melFrames&quot;, 200, 3001, 1, (value) =&gt; String(value), draw);
+        draw();
+      }
+
+      function renderAttentionLab() {
+        const draw = () =&gt; {
+          const length = labState.textLength;
+          const cross = labState.attentionMode === &quot;cross&quot;;
+          const rows = cross
+            ? [
+                [&quot;Q&quot;, &quot;decoder x&quot;, `[B,H,${length},d]`],
+                [&quot;K&quot;, &quot;audio xa&quot;, &quot;[B,H,d,1500]&quot;],
+                [&quot;V&quot;, &quot;audio xa&quot;, &quot;[B,H,1500,d]&quot;],
+                [&quot;QK&quot;, &quot;text × audio&quot;, `[B,H,${length},1500]`]
+              ]
+            : [
+                [&quot;Q&quot;, &quot;same x&quot;, `[B,H,${length},d]`],
+                [&quot;K&quot;, &quot;same x&quot;, `[B,H,d,${length}]`],
+                [&quot;V&quot;, &quot;same x&quot;, `[B,H,${length},d]`],
+                [&quot;QK&quot;, &quot;text × text&quot;, `[B,H,${length},${length}]`]
+              ];
+          els.workbenchStage.replaceChildren(makeTable([&quot;投影&quot;, &quot;来源&quot;, &quot;shape&quot;], rows));
+          els.workbenchSummary.textContent = cross
+            ? &quot;cross-attention：文本状态提供 Q，固定 audio features 提供 K/V。&quot;
+            : &quot;self-attention：Q/K/V 都来自同一隐藏状态 x。&quot;;
+        };
+        addModeButtons(&quot;注意力类型&quot;, &quot;attentionMode&quot;, [
+          { label: &quot;self-attention&quot;, value: &quot;self&quot; },
+          { label: &quot;cross-attention&quot;, value: &quot;cross&quot; }
+        ]);
+        addRangeControl(&quot;文本长度 U&quot;, &quot;textLength&quot;, 1, 8, 1, (value) =&gt; String(value), draw);
+        draw();
+      }
+
+      function renderCausalLab() {
+        const grid = makeElement(&quot;div&quot;, &quot;lab-token-grid&quot;);
+        for (let position = 1; position &lt;= 8; position += 1) {
+          const button = makeElement(&quot;button&quot;, &quot;btn viz-tile&quot;, position === labState.causalPosition ? `t${position} · Q` : `t${position}`);
+          button.type = &quot;button&quot;;
+          button.dataset.causalPosition = String(position);
+          button.setAttribute(&quot;aria-label&quot;, `选择 t${position} 作为查询位置`);
+          button.setAttribute(&quot;aria-pressed&quot;, position === labState.causalPosition ? &quot;true&quot; : &quot;false&quot;);
+          button.addEventListener(&quot;click&quot;, () =&gt; {
+            labState.causalPosition = position;
+            touchLab();
+            renderWorkbench();
+            els.workbenchStage.querySelector(`[data-causal-position=&quot;${position}&quot;]`)?.focus();
+          });
+          grid.appendChild(button);
+        }
+        els.workbenchStage.replaceChildren(grid);
+        els.workbenchSummary.textContent = `查询 t${labState.causalPosition} 可见 t1–t${labState.causalPosition}；其后的 token scores 被上三角 −∞ mask 屏蔽。`;
+      }
+
+      function renderCacheLab() {
+        const draw = () =&gt; {
+          const initial = 3;
+          const cacheLength = initial + labState.cacheStep;
+          const inputLength = labState.cacheStep === 0 ? initial : 1;
+          els.workbenchStage.replaceChildren(
+            makeStats([
+              { label: &quot;decoder input&quot;, value: `${inputLength} token${inputLength === 1 ? &quot;&quot; : &quot;s&quot;}`, context: labState.cacheStep === 0 ? &quot;initial pass&quot; : &quot;last token only&quot; },
+              { label: &quot;self K/V&quot;, value: `${cacheLength} positions`, context: &quot;grows each step&quot; },
+              { label: &quot;cross K/V&quot;, value: &quot;1500 positions&quot;, context: &quot;computed once&quot; }
+            ]),
+            makeProgress(&quot;self-attention cache&quot;, cacheLength, 9, `${cacheLength}/9 positions`),
+            makeProgress(&quot;cross-attention cache&quot;, 1500, 1500, &quot;1500/1500 fixed&quot;)
+          );
+          els.workbenchSummary.textContent = &quot;beam 改变候选行顺序时，source_indices 必须同步重排所有 K/V cache。&quot;;
+        };
+        addRangeControl(&quot;生成步&quot;, &quot;cacheStep&quot;, 0, 6, 1, (value) =&gt; `step ${value}`, draw);
+        draw();
+      }
+
+      function renderDecodeLab() {
+        addModeButtons(&quot;查看路径&quot;, &quot;decodeMode&quot;, [
+          { label: &quot;AR greedy&quot;, value: &quot;greedy&quot; },
+          { label: &quot;AR beam&quot;, value: &quot;beam&quot; },
+          { label: &quot;CTC actual&quot;, value: &quot;ctc&quot; }
+        ]);
+        const paths = {
+          greedy: [&quot;initial_tokens&quot;, &quot;TextDecoder + KV&quot;, &quot;logit filters&quot;, &quot;argmax&quot;, &quot;next token&quot;],
+          beam: [&quot;tokens × beam&quot;, &quot;TextDecoder + KV&quot;, &quot;top-k candidates&quot;, &quot;cache reorder&quot;, &quot;rank&quot;],
+          ctc: [&quot;AudioEncoder&quot;, &quot;46-phone CTC&quot;, &quot;frame argmax&quot;, &quot;collapse repeats&quot;, &quot;remove blank=0&quot;]
+        };
+        els.workbenchStage.replaceChildren(makeTrack(paths[labState.decodeMode]));
+        els.workbenchSummary.textContent = labState.decodeMode === &quot;ctc&quot;
+          ? &quot;本仓 c5e19ad 当前实际路径：DecodingTask.run() 调用 _main_loop_ctc。&quot;
+          : &quot;标准/保留的自回归机制：代码存在，但本仓当前 run() 没有调用 _main_loop。&quot;;
+      }
+
+      function renderTimestampLab() {
+        const draw = () =&gt; {
+          const relative = labState.timestampIndex * 0.02;
+          const absolute = labState.windowOffset + relative;
+          els.workbenchStage.replaceChildren(makeStats([
+            { label: &quot;timestamp offset&quot;, value: `+${labState.timestampIndex}`, context: &quot;20 ms units&quot; },
+            { label: &quot;window-relative&quot;, value: `${relative.toFixed(2)} s`, context: &quot;offset × 0.02&quot; },
+            { label: &quot;absolute time&quot;, value: `${absolute.toFixed(2)} s`, context: &quot;window + relative&quot; }
+          ]));
+          els.workbenchSummary.textContent = &quot;time_precision = encoder stride 2 × hop 160 ÷ 16,000 = 0.02 秒。&quot;;
+        };
+        addRangeControl(&quot;timestamp offset&quot;, &quot;timestampIndex&quot;, 0, 1500, 1, (value) =&gt; `+${value}`, draw);
+        addRangeControl(&quot;窗口起点&quot;, &quot;windowOffset&quot;, 0, 120, 30, (value) =&gt; `${value} s`, draw);
+        draw();
+      }
+
+      function renderLongAudioLab() {
+        let windowControl;
+        const draw = () =&gt; {
+          const totalFrames = labState.audioDuration * 100;
+          const windows = Math.ceil(totalFrames / 3000);
+          labState.windowIndex = Math.min(labState.windowIndex, windows - 1);
+          if (windowControl) {
+            windowControl.input.max = String(windows - 1);
+            windowControl.input.value = String(labState.windowIndex);
+            windowControl.value.textContent = `${labState.windowIndex + 1}/${windows}`;
+          }
+          const startFrame = labState.windowIndex * 3000;
+          const endFrame = Math.min(totalFrames, startFrame + 3000);
+          const frameCount = endFrame - startFrame;
+          els.workbenchStage.replaceChildren(
+            makeStats([
+              { label: &quot;active window&quot;, value: `${(startFrame / 100).toFixed(0)}–${(endFrame / 100).toFixed(0)} s`, context: `${frameCount} Mel frames` },
+              { label: &quot;window count&quot;, value: String(windows), context: `${labState.audioDuration} s total` },
+              { label: &quot;prompt&quot;, value: labState.windowIndex === 0 ? &quot;initial&quot; : &quot;previous tokens&quot;, context: &quot;AR uses · current CTC ignores&quot; }
+            ]),
+            makeProgress(&quot;audio seek&quot;, endFrame, totalFrames, `${endFrame}/${totalFrames} frames`)
+          );
+          els.workbenchSummary.textContent = &quot;当前 CTC 输出 ID 0–45 不会成为 timestamp token，通常按整个窗口长度推进 seek。&quot;;
+        };
+        addRangeControl(&quot;音频总长&quot;, &quot;audioDuration&quot;, 31, 120, 1, (value) =&gt; `${value} s`, draw);
+        const initialWindows = Math.ceil(labState.audioDuration / 30);
+        windowControl = addRangeControl(&quot;窗口&quot;, &quot;windowIndex&quot;, 0, initialWindows - 1, 1, (value) =&gt; `${value + 1}/${initialWindows}`, draw);
+        draw();
+      }
+
+      function renderCtcLab() {
+        addModeButtons(&quot;分支实验&quot;, &quot;forkMode&quot;, [
+          { label: &quot;CTC actual&quot;, value: &quot;ctc&quot; },
+          { label: &quot;LM retained&quot;, value: &quot;lm&quot; }
+        ]);
+
+        if (labState.forkMode === &quot;lm&quot;) {
+          const drawLm = () =&gt; {
+            els.workbenchStage.replaceChildren(
+              makeStats([
+                { label: &quot;token length&quot;, value: String(labState.lmLength), context: &quot;U&quot; },
+                { label: &quot;audio K/V&quot;, value: &quot;none&quot;, context: &quot;cross_attention=False&quot; },
+                { label: &quot;LM logits&quot;, value: `[B,${labState.lmLength},V]`, context: &quot;tied embedding&quot; }
+              ]),
+              makeTrack([&quot;token + position&quot;, &quot;causal self-attention&quot;, &quot;MLP&quot;, &quot;vocab logits&quot;])
+            );
+            els.workbenchSummary.textContent = &quot;LMTextDecoder 本体是纯文本分支且默认 run() 不调用；WhisperLM 包装器又把 audio_features 错位传给 kv_cache 参数，不能视为可直接运行入口。&quot;;
+          };
+          addRangeControl(&quot;token 长度&quot;, &quot;lmLength&quot;, 1, 8, 1, (value) =&gt; String(value), drawLm);
+          drawLm();
+          return;
+        }
+
+        const label = makeElement(&quot;label&quot;, &quot;form-label&quot;);
+        const input = document.createElement(&quot;input&quot;);
+        input.className = &quot;form-control&quot;;
+        input.type = &quot;text&quot;;
+        input.id = &quot;whisper-lab-ctc-input&quot;;
+        input.value = labState.ctcInput;
+        input.setAttribute(&quot;aria-describedby&quot;, &quot;whisper-workbench-summary&quot;);
+        label.htmlFor = input.id;
+        label.append(document.createTextNode(&quot;帧级类别 ID &quot;), input);
+        els.workbenchControls.appendChild(label);
+
+        const parseInput = () =&gt; {
+          const raw = labState.ctcInput.trim();
+          const pieces = raw ? raw.split(/[\s,]+/) : [];
+          const valid = pieces.length &gt; 0 &amp;&amp; pieces.every((piece) =&gt; /^\d+$/.test(piece) &amp;&amp; Number(piece) &gt;= 0 &amp;&amp; Number(piece) &lt;= 45);
+          return { pieces, valid };
+        };
+        const draw = () =&gt; {
+          const { pieces, valid } = parseInput();
+          if (!valid) {
+            els.workbenchStage.replaceChildren(makeElement(&quot;p&quot;, &quot;text-destructive&quot;, &quot;请输入 0–45 的类别 ID，以空格或逗号分隔。&quot;));
+            els.workbenchSummary.textContent = &quot;blank=0；CTC 类别总数在本仓被固定为 46。&quot;;
+            return;
+          }
+          const frames = pieces.map(Number);
+          const collapsed = frames.filter((value, index) =&gt; index === 0 || value !== frames[index - 1]);
+          const phones = collapsed.filter((value) =&gt; value !== 0);
+          els.workbenchStage.replaceChildren(makeTable(
+            [&quot;阶段&quot;, &quot;序列&quot;],
+            [
+              [&quot;frame argmax&quot;, frames.join(&quot; &quot;)],
+              [&quot;collapse repeats&quot;, collapsed.join(&quot; &quot;)],
+              [&quot;remove blank=0&quot;, phones.length ? phones.join(&quot; &quot;) : &quot;∅&quot;]
+            ]
+          ));
+          els.workbenchSummary.textContent = &quot;顺序不可交换：先合并相邻重复，再删除 blank。&quot;;
+        };
+        input.addEventListener(&quot;input&quot;, () =&gt; {
+          labState.ctcInput = input.value;
+          if (parseInput().valid) touchLab();
+          draw();
+        });
+        draw();
+      }
+
+      function renderWorkbench() {
+        const hasHandsOnLab = state.index &gt;= 1 &amp;&amp; state.index &lt;= 9;
+        els.architecture.hidden = hasHandsOnLab;
+        els.workbench.hidden = !hasHandsOnLab;
+        if (!hasHandsOnLab) return;
+
+        els.workbenchControls.replaceChildren();
+        els.workbenchStage.replaceChildren();
+        els.workbenchSummary.textContent = &quot;&quot;;
+        els.workbenchBadge.textContent = state.labTouched.has(state.index) ? &quot;已操作&quot; : &quot;待操作&quot;;
+
+        const renderers = {
+          1: renderAudioLab,
+          2: renderEncoderLab,
+          3: renderAttentionLab,
+          4: renderCausalLab,
+          5: renderCacheLab,
+          6: renderDecodeLab,
+          7: renderTimestampLab,
+          8: renderLongAudioLab,
+          9: renderCtcLab
+        };
+        renderers[state.index]();
+      }
+
+      function renderOptions(module) {
+        els.options.replaceChildren();
+        module.choices.forEach((choice, index) =&gt; {
+          const label = document.createElement(&quot;label&quot;);
+          label.className = &quot;form-check&quot;;
+          const input = document.createElement(&quot;input&quot;);
+          input.className = &quot;form-check-input&quot;;
+          input.type = &quot;radio&quot;;
+          input.name = &quot;whisper-current-answer&quot;;
+          input.value = String(index);
+          input.id = `whisper-answer-${state.index}-${index}`;
+          input.checked = state.answer === index;
+          input.disabled = state.phase === &quot;correct&quot; || state.phase === &quot;complete&quot;;
+          input.addEventListener(&quot;change&quot;, () =&gt; {
+            state.answer = index;
+            state.feedback = &quot;&quot;;
+            els.feedback.textContent = &quot;&quot;;
+          });
+          const text = document.createElement(&quot;span&quot;);
+          text.className = &quot;form-check-label&quot;;
+          text.textContent = choice;
+          label.append(input, text);
+          els.options.appendChild(label);
+        });
+      }
+
+      function render() {
+        const module = modules[state.index];
+        const completeCount = state.completed.size;
+        const percent = Math.round((completeCount / modules.length) * 100);
+
+        els.stepCount.textContent = `第 ${state.index + 1}/${modules.length} 节`;
+        els.progress.setAttribute(&quot;aria-valuenow&quot;, String(percent));
+        els.progress.setAttribute(&quot;aria-valuetext&quot;, `已完成 ${completeCount}/${modules.length} 节`);
+        els.progressBar.style.width = `${percent}%`;
+        els.select.value = String(state.index);
+        els.title.textContent = module.title;
+        els.objective.textContent = module.objective;
+        els.contract.textContent = module.contract;
+        els.mechanism.textContent = module.mechanism;
+        els.sourcePath.textContent = module.source.path;
+        els.sourceSymbol.textContent = module.source.symbol;
+        els.sourceLink.href = module.source.url;
+        els.sourceNote.textContent = [`固定提交: ${commit}`, ...module.source.note].join(String.fromCharCode(10));
+        renderWorkbench();
+
+        root.querySelectorAll(&quot;[data-node]&quot;).forEach((button) =&gt; {
+          const active = module.active.includes(button.dataset.node);
+          const targetStep = nodeToStep[button.dataset.node] ?? 0;
+          button.classList.toggle(&quot;is-selected&quot;, active);
+          button.removeAttribute(&quot;aria-pressed&quot;);
+          button.setAttribute(&quot;aria-label&quot;, `${button.textContent}，跳转到第 ${targetStep + 1} 节${active ? &quot;，与当前章节相关&quot; : &quot;&quot;}`);
+        });
+
+        const showQuiz = state.phase === &quot;quiz&quot; || state.phase === &quot;correct&quot;;
+        els.quiz.hidden = !showQuiz;
+        if (showQuiz) {
+          els.question.textContent = module.question;
+          renderOptions(module);
+        }
+        els.feedback.textContent = state.feedback;
+        els.prev.disabled = state.index === 0;
+
+        if (state.phase === &quot;locked&quot;) {
+          els.primary.disabled = true;
+          els.primary.textContent = &quot;先完成前 10 节&quot;;
+        } else if (state.phase === &quot;explain&quot;) {
+          els.primary.disabled = false;
+          els.primary.textContent = &quot;开始本节测验&quot;;
+        } else if (state.phase === &quot;quiz&quot;) {
+          els.primary.disabled = false;
+          els.primary.textContent = &quot;检查答案&quot;;
+        } else if (state.phase === &quot;correct&quot; &amp;&amp; state.index &lt; modules.length - 1) {
+          els.primary.disabled = false;
+          els.primary.textContent = &quot;下一节&quot;;
+        } else if (state.phase === &quot;correct&quot;) {
+          const courseComplete = completeCount === modules.length;
+          els.primary.disabled = courseComplete;
+          els.primary.textContent = courseComplete ? &quot;课程测验完成&quot; : &quot;前往未完成章节&quot;;
+        }
+
+        const needsLab = state.index &gt;= 1 &amp;&amp; state.index &lt;= 9;
+        const labStatus = needsLab
+          ? (state.labTouched.has(state.index) ? &quot;本节实验已操作&quot; : &quot;本节需先操作实验&quot;)
+          : &quot;本节为综合导览&quot;;
+        const canSendFollowUp = false;
+        els.ask.textContent = completeCount === modules.length
+          ? (canSendFollowUp ? &quot;开始无选项源码答辩&quot; : &quot;显示四轮答辩题&quot;)
+          : (canSendFollowUp ? &quot;让 Codex 追问本节&quot; : &quot;显示本节追问题目&quot;);
+        els.status.textContent = completeCount === modules.length
+          ? `课程与小测已完成 · ${completeCount}/${modules.length} · 待无选项源码答辩判定精通`
+          : (state.phase === &quot;locked&quot;
+              ? `已完成 ${completeCount}/${modules.length} 节 · 结业关需先完成前 10 节`
+              : `已完成 ${completeCount}/${modules.length} 节 · ${labStatus}`);
+      }
+
+      els.select.addEventListener(&quot;change&quot;, (event) =&gt; openStep(Number(event.target.value)));
+      els.prev.addEventListener(&quot;click&quot;, () =&gt; openStep(state.index - 1));
+      root.querySelectorAll(&quot;[data-node]&quot;).forEach((button) =&gt; {
+        button.addEventListener(&quot;click&quot;, () =&gt; openStep(nodeToStep[button.dataset.node] ?? 0));
+      });
+
+      els.quiz.addEventListener(&quot;submit&quot;, (event) =&gt; {
+        event.preventDefault();
+        if (state.phase === &quot;quiz&quot;) els.primary.click();
+      });
+
+      els.primary.addEventListener(&quot;click&quot;, () =&gt; {
+        const module = modules[state.index];
+        if (state.phase === &quot;explain&quot;) {
+          state.phase = &quot;quiz&quot;;
+          state.feedback = &quot;&quot;;
+          render();
+          els.options.querySelector(&quot;input&quot;)?.focus();
+          return;
+        }
+        if (state.phase === &quot;quiz&quot;) {
+          state.attempts.set(state.index, (state.attempts.get(state.index) || 0) + 1);
+          if (state.answer === null) {
+            state.feedback = &quot;请先选择一个答案。&quot;;
+          } else if (state.answer === module.correct) {
+            const needsLab = state.index &gt;= 1 &amp;&amp; state.index &lt;= 9;
+            if (needsLab &amp;&amp; !state.labTouched.has(state.index)) {
+              state.feedback = &quot;答案正确；请先操作一次本节实验，再重新检查答案。&quot;;
+            } else {
+              state.completed.add(state.index);
+              state.phase = &quot;correct&quot;;
+              state.feedback = module.right;
+            }
+          } else {
+            state.feedback = `错误：${module.wrong}`;
+          }
+          render();
+          els.announcer.textContent = state.feedback;
+          return;
+        }
+        if (state.phase === &quot;correct&quot; &amp;&amp; state.index &lt; modules.length - 1) {
+          openStep(state.index + 1);
+          return;
+        }
+        if (state.phase === &quot;correct&quot;) {
+          const nextIncomplete = modules.findIndex((_, index) =&gt; !state.completed.has(index));
+          if (nextIncomplete &gt;= 0) openStep(nextIncomplete);
+        }
+      });
+
+      els.ask.addEventListener(&quot;click&quot;, async () =&gt; {
+        const module = modules[state.index];
+        const allComplete = state.completed.size === modules.length;
+        const prompt = allComplete
+          ? `请对我进行 Whisper 架构无选项源码答辩，固定依据仓库 https://github.com/chaychuakip-a11y/whisper 的提交 ${commit}。分四轮且一次只问一题：第一轮用未在课程中出现的新时长或奇数帧输入推导 shape 与时间分辨率；第二轮解释 self/cross-attention 与 KV cache 并推演一次 beam 重排；第三轮追踪 transcribe→decode 的实际 CTC 控制流及其与保留 AR 路径的区别；第四轮给出新的仓库故障情境，让我从 hard-coded phoneset、missing assets、只读 logits[0]、checkpoint 参数不匹配等证据中定位至少一个根因与修复方向。不要给选项、不要提前透露答案、不要接受只复述课程界面的回答；逐轮追问理由和源码符号，最后只在四轮均独立达标时判定“精通”，否则列出需要复习的章节。`
+          : `请以苏格拉底式导师模式继续第 ${state.index + 1} 节「${module.title}」。基于仓库 https://github.com/chaychuakip-a11y/whisper 的固定提交 ${commit}，围绕 ${module.source.path} / ${module.source.symbol} 先问我一道源码推演题；等我回答后再判定并解释。请明确区分标准 Whisper 自回归主干与该提交当前 CTC 实际路径。`;
+        els.promptTitle.textContent = allComplete ? &quot;Whisper 四轮无选项源码答辩&quot; : `第 ${state.index + 1} 节源码追问`;
+        els.promptText.value = prompt;
+        els.promptStatus.textContent = &quot;&quot;;
+        els.promptPanel.hidden = false;
+        els.promptText.focus();
+        els.promptText.select();
+        els.status.textContent = &quot;题目已展开，可复制到任意 AI 对话中继续。&quot;;
+      });
+
+      els.promptCopy.addEventListener(&quot;click&quot;, async () =&gt; {
+        els.promptText.focus();
+        els.promptText.select();
+        let copied = false;
+        try {
+          if (typeof document.execCommand === &quot;function&quot;) {
+            copied = document.execCommand(&quot;copy&quot;);
+          }
+        } catch (error) {
+          copied = false;
+        }
+        els.promptStatus.textContent = copied ? &quot;题目已复制。&quot; : &quot;题目已选中，请按 Ctrl+C 复制。&quot;;
+        els.announcer.textContent = els.promptStatus.textContent;
+      });
+
+      els.promptClose.addEventListener(&quot;click&quot;, () =&gt; {
+        els.promptPanel.hidden = true;
+        els.ask.focus();
+      });
+
+      render();
+    })();
+  &lt;/script&gt;
+&lt;/div&gt;
+
+&lt;script src=&quot;https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set([&quot;top&quot;, &quot;right&quot;, &quot;bottom&quot;, &quot;left&quot;]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+
+  const getTrigger = (target) =&gt;
+    target?.nodeType === Node.ELEMENT_NODE
+      ? target.closest(&quot;[data-tooltip]&quot;)
+      : null;
+  const containsTarget = (trigger, target) =&gt;
+    target?.nodeType != null &amp;&amp; trigger.contains(target);
+  const getContent = (trigger) =&gt;
+    trigger.getAttribute(&quot;data-tooltip&quot;)?.trim() ?? &quot;&quot;;
+  const getPlacement = (trigger) =&gt; {
+    const placement = trigger.getAttribute(&quot;data-tooltip-placement&quot;);
+    return tooltipPlacements.has(placement) ? placement : &quot;top&quot;;
+  };
+  const getTooltip = () =&gt; {
+    if (tooltip == null) {
+      tooltip = document.createElement(&quot;div&quot;);
+      tooltip.id = tooltipId;
+      tooltip.className = &quot;tooltip&quot;;
+      tooltip.setAttribute(&quot;role&quot;, &quot;tooltip&quot;);
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) =&gt; {
+    const ids = new Set(
+      (trigger.getAttribute(&quot;aria-describedby&quot;) ?? &quot;&quot;)
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute(&quot;aria-describedby&quot;);
+    } else {
+      trigger.setAttribute(&quot;aria-describedby&quot;, [...ids].join(&quot; &quot;));
+    }
+  };
+  const clearOpenTimeout = () =&gt; {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) =&gt; {
+    clearOpenTimeout();
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) =&gt; {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-width&quot;,
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-height&quot;,
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: &quot;fixed&quot;,
+    })
+      .then(({ x, y }) =&gt; {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = &quot;visible&quot;;
+      })
+      .catch(() =&gt; {
+        if (activeTrigger === trigger &amp;&amp; request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) =&gt; {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = &quot;hidden&quot;;
+    floating.style.transform = &quot;translate(0, 0)&quot;;
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () =&gt; {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) =&gt; {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() &lt; skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() =&gt; {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) =&gt; {
+    if (event.pointerType === &quot;touch&quot;) {
+      return;
+    }
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handleLeave = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (trigger?.matches(&quot;:focus-visible&quot;)) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) =&gt; {
+    if (event.key === &quot;Escape&quot;) {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const destroy = () =&gt; {
+    closeTooltip(false);
+    document.removeEventListener(&quot;pointerover&quot;, handlePointerOpen);
+    document.removeEventListener(&quot;pointerout&quot;, handleLeave);
+    document.removeEventListener(&quot;focusin&quot;, handleFocusIn);
+    document.removeEventListener(&quot;focusout&quot;, handleLeave);
+    document.removeEventListener(&quot;keydown&quot;, handleKeyDown);
+    document.removeEventListener(&quot;contextmenu&quot;, handleContextMenu);
+    tooltip = null;
+  };
+
+  document.addEventListener(&quot;pointerover&quot;, handlePointerOpen);
+  document.addEventListener(&quot;pointerout&quot;, handleLeave);
+  document.addEventListener(&quot;focusin&quot;, handleFocusIn);
+  document.addEventListener(&quot;focusout&quot;, handleLeave);
+  document.addEventListener(&quot;keydown&quot;, handleKeyDown);
+  document.addEventListener(&quot;contextmenu&quot;, handleContextMenu);
+  window.addEventListener(&quot;pagehide&quot;, destroy, { once: true });
+})();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-lucide&quot; async src=&quot;https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  const initialize = () =&gt; {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById(&quot;codex-visualization-lucide&quot;)
+    ?.addEventListener(&quot;load&quot;, initialize, { once: true });
+})();
+&lt;/script&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+</body>
+</html>
